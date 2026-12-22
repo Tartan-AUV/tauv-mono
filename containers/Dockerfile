@@ -147,9 +147,30 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
+        # tauv_vision (OAK camera)
+        ros-$ROS_DISTRO-depthai-descriptions-v3 \
+        ros-$ROS_DISTRO-depthai-ros-driver-v3 \
         # xsens_mti_ros2_driver
         ros-$ROS_DISTRO-nmea-msgs \
-        ros-$ROS_DISTRO-mavros-msgs
+        ros-$ROS_DISTRO-mavros-msgs \
+        # tauv_servo (Hitec servos over SocketCAN)
+        python3-can \
+        # tauv_depth (Bar02 over I2C)
+        python3-smbus2 \
+        # `ros2 bag record -s mcap` in tauv_launch
+        ros-$ROS_DISTRO-rosbag2-storage-mcap
+
+# Name the host's i2c GID so `groups` doesn't warn about the GID compose adds (group_add).
+# Must match the host (`getent group i2c`) and I2C_GID in compose.yaml.
+ARG I2C_GID=116
+# JetPack's base image already has an `i2c` group (different GID), so renumber it if present.
+RUN if getent group "${I2C_GID}" >/dev/null; then :; \
+    elif getent group i2c >/dev/null; then groupmod --gid "${I2C_GID}" i2c; \
+    else groupadd --gid "${I2C_GID}" i2c; fi
+
+# tauv_dronecan: not packaged in apt for jammy
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install dronecan
 # orin-only packages go here (torch wheel, sensor drivers, ...)
 
 ENV COLCON_DEFAULTS_FILE=/tauv-mono/ros_ws/colcon_defaults.orin.yaml

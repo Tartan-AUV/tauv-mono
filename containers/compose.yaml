@@ -49,6 +49,8 @@ services:
       - NVIDIA_DRIVER_CAPABILITIES=all
     devices:
       - /dev:/dev             # sensors / serial / USB, including hot-plugged ones
+    group_add:
+      - "${I2C_GID:-116}"     # host `i2c` group, so the tauv user can open /dev/i2c-* (depth sensor)
     volumes:
       - ../:/tauv-mono
       - ${DATA_DIR:-/home/tauv/data}:/data
